@@ -1,0 +1,96 @@
+name: Project-Only Scan and Chunked Spine
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/chunk_audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  chunk-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run project-only scan and split spine into small chunks
+        run: |
+          python3 - << 'PYEOF'
+          import os, re, pathlib
+          from collections import Counter, defaultdict
+
+          src = pathlib.Path("extracted")
+          proj_files = []
+          dir_counts, dir_loc = Counter(), Counter()
+          for p in sorted(src.rglob("*.lean")):
+              rel = p.relative_to(src)
+              if "NativeMathlib" in rel.parts:
+                  continue
+              proj_files.append((rel, p))
+
+          patterns = {
+              "sorry": re.compile(r'\bsorry\b'),
+              "admit": re.compile(r'\badmit\b'),
+              "axiom_decl": re.compile(r'^\s*(?:private\s+|protected\s+)?axiom\b'),
+              "native_decide": re.compile(r'\bnative_decide\b'),
+              "implemented_by": re.compile(r'implemented_by'),
+              "unsafe": re.compile(r'^\s*unsafe\b'),
+              "partial": re.compile(r'^\s*(?:private\s+|protected\s+|noncomputable\s+)*partial\b'),
+              "opaque": re.compile(r'^\s*(?:private\s+|protected\s+|noncomputable\s+)*opaque\b'),
+          }
+          hits = defaultdict(list)
+          total_loc = 0
+
+          for rel, p in proj_files:
+              key = "/".join(rel.parts[:3]) if rel.parts[0] == "LeanCutout" else rel.parts[0]
+              lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+              total_loc += len(lines)
+              dir_counts[key] += 1
+              dir_loc[key] += len(lines)
+              in_block = False
+              for idx, line in enumerate(lines, 1):
+                  code = line.split("--", 1)[0]
+                  if "/-" in code: in_block = True
+                  if "-/" in code: in_block = False; continue
+                  if in_block: continue
+                  for k, pat in patterns.items():
+                      if pat.search(code):
+                          hits[k].append(f"{rel}:{idx}: {line.strip()[:120]}")
+
+          out_dir = pathlib.Path("audit_chunks")
+          out_dir.mkdir(exist_ok=True)
+
+          rep = [
+              f"# Project-Only Audit (Excluding NativeMathlib)\n",
+              f"- Project `.lean` files: {len(proj_files)}",
+              f"- Project `.lean` LOC: {total_loc:,}\n",
+              "## Project Subtree Breakdown",
+              "| Subtree | Files | LOC |\n| --- | ---: | ---: |",
+          ]
+          for d, loc in dir_loc.most_common():
+              rep.append(f"| `{d}` | {dir_counts[d]} | {loc:,} |")
+          rep.append("\n## Project-Only Anti-Cheat Scan")
+          for k in patterns:
+              rep.append(f"\n### `{k}`: {len(hits[k])} hit(s)")
+              for item in hits[k][:40]:
+                  rep.append(f"- `{item}`")
+          (out_dir / "00_project_scan.md").write_text("\n".join(rep) + "\n", encoding="utf-8")
+
+          # Split AUDIT_DIGEST.md into <14KB chunks
+          digest = pathlib.Path("AUDIT_DIGEST.md").read_text(encoding="utf-8")
+          chunk_size = 14000
+          for i in range(0, len(digest), chunk_size):
+              idx = i // chunk_size + 1
+              (out_dir / f"digest_{idx:02d}.md").write_text(digest[i:i+chunk_size], encoding="utf-8")
+          PYEOF
+
+      - name: Commit chunks
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add audit_chunks
+          git commit -m "Add project-only scan and chunked spine digest" || true
+          git push
