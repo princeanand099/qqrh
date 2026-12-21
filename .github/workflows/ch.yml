@@ -1,0 +1,28 @@
+name: Run Audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/run_audit.py'
+      - '.github/workflows/run_audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run audit script
+        run: python3 scripts/run_audit.py
+
+      - name: Commit and push audit chunks
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A audit_chunks/
+          git diff --cached --quiet || (git commit -m "chore: update audit_chunks" && git push)
