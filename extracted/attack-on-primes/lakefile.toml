@@ -1,0 +1,322 @@
+name = "AttackOnPrimes"
+defaultTargets = ["PrimeSeedPrimalityWorkCheck"]
+fixedToolchain = true
+
+[[require]]
+name = "NativeMathlib433"
+path = "../LeanCutout/NativeMathlib/Mathlib433"
+
+[[lean_lib]]
+name = "PrimeSeedPrimality"
+
+[[lean_lib]]
+name = "PrimeSeedAdmissibility"
+
+[[lean_lib]]
+name = "PrimeSeedPrimalityWorkCheck"
+
+[[lean_lib]]
+name = "PrimeSeedWorkCheck"
+
+[[lean_lib]]
+name = "PrimeRootDecomposition"
+
+[[lean_lib]]
+name = "PrimeRootDecompositionWorkCheck"
+
+[[lean_lib]]
+name = "PrimeRootDensity"
+
+[[lean_lib]]
+name = "PrimeRootDensityWorkCheck"
+
+[[lean_lib]]
+name = "PrimeRootInfinitude"
+
+[[lean_lib]]
+name = "PrimeRootInfinitudeWorkCheck"
+
+[[lean_lib]]
+name = "PrimeRootSieveReduction"
+
+[[lean_lib]]
+name = "PrimeRootSieveReductionWorkCheck"
+
+[[lean_lib]]
+name = "PrimeRootWorkCheck"
+
+[[lean_lib]]
+name = "MinFacGP"
+
+[[lean_lib]]
+name = "MinFacGPWorkCheck"
+
+[[lean_lib]]
+name = "MinFacGPGibbs"
+
+[[lean_lib]]
+name = "MinFacGPGibbsWorkCheck"
+
+[[lean_lib]]
+name = "MinFacGPKernel"
+
+[[lean_lib]]
+name = "MinFacGPKernelWorkCheck"
+
+[[lean_lib]]
+name = "MinFacGPAnalytic"
+
+[[lean_lib]]
+name = "MinFacGPAnalyticWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtrema"
+
+[[lean_lib]]
+name = "FactorExtremaWorkCheck"
+
+[[lean_lib]]
+name = "DivisorComplement"
+
+[[lean_lib]]
+name = "DivisorComplementWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaOrbit"
+
+[[lean_lib]]
+name = "FactorExtremaOrbitWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaExponentBox"
+
+[[lean_lib]]
+name = "FactorExtremaExponentBoxWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaLattice"
+
+[[lean_lib]]
+name = "FactorExtremaLatticeWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaDivisorProduct"
+
+[[lean_lib]]
+name = "FactorExtremaDivisorProductWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaRank"
+
+[[lean_lib]]
+name = "FactorExtremaRankWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaRankTwo"
+
+[[lean_lib]]
+name = "FactorExtremaRankTwoWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaStripping"
+
+[[lean_lib]]
+name = "FactorExtremaStrippingWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaMellin"
+
+[[lean_lib]]
+name = "FactorExtremaMellinWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaGibbs"
+
+[[lean_lib]]
+name = "FactorExtremaGibbsWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaMoments"
+
+[[lean_lib]]
+name = "FactorExtremaMomentsWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaPrimeSupport"
+
+[[lean_lib]]
+name = "FactorExtremaPrimeSupportWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaCoatomLaws"
+
+[[lean_lib]]
+name = "FactorExtremaCoatomLawsWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaStructural"
+
+[[lean_lib]]
+name = "FactorExtremaStructuralWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterSpine"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterSpineWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterSemantics"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterSemanticsWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterWellFounded"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterWellFoundedWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterConcrete"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterConcreteWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterDirectRootWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterReceiverCompatibility"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterReceiverCompatibilityWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterUniversal"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterUniversalWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterCanonical"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterCanonicalWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterCanonicalExact"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterCanonicalExactWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterTerminal"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterTerminalWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterATierWorkCheck"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterExpanded_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterExpandedWorkCheck_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterAllPaths_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterAllPathsWorkCheck_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterPathIsomorphism_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterPathIsomorphismWorkCheck_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterPathSupport_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterPathSupportWorkCheck_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterPermutationOrbit_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterPermutationOrbitWorkCheck_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterFiniteOrbit_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterFiniteOrbitWorkCheck_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterSquarefreeCount_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterSquarefreeCountWorkCheck_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterPrimePowerCount_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterPrimePowerCountWorkCheck_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterMultinomial_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterMultinomialWorkCheck_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterDistinctPermutationRecurrence_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterDistinctPermutationRecurrenceWorkCheck_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterPermutationMask_uncompiled"
+
+[[lean_lib]]
+name = "FactorExtremaMonsterPermutationMaskWorkCheck_uncompiled"
+
+[[lean_lib]]
+name = "MersenneShortenedHarness"
+
+[[lean_lib]]
+name = "MonsterTheorem"
+
+[[lean_lib]]
+name = "MonsterTheoremWorkCheck"
+
+[[lean_lib]]
+name = "MonsterTheoremStrict"
+
+[[lean_lib]]
+name = "MonsterTheoremStrictWorkCheck"
+
+[[lean_lib]]
+name = "MonsterTheoremOptimality"
+
+[[lean_lib]]
+name = "MonsterTheoremOptimalityWorkCheck"
+
+[[lean_lib]]
+name = "MonsterTheoremStraightLine"
+
+[[lean_lib]]
+name = "MonsterTheoremStraightLineWorkCheck"
+
+[[lean_lib]]
+name = "MonsterTheoremATierRoot"
+
+[[lean_lib]]
+name = "MonsterTheoremATierRootWorkCheck"
+
+[[lean_lib]]
+name = "MonsterTheoremRigidity"
