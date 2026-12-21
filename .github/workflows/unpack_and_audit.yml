@@ -1,0 +1,194 @@
+name: Unpack Release and Audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/unpack_and_audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download release asset and unpack
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/rel /tmp/unpacked
+          gh release download qqrh -R "${{ github.repository }}" -D /tmp/rel
+          for f in /tmp/rel/*.zip; do
+            unzip -q -o "$f" -d /tmp/unpacked
+          done
+
+      - name: Run inventory, anti-cheat scan, and spine extraction
+        run: |
+          python3 - << 'PYEOF'
+          import os, re, pathlib
+          from collections import Counter, defaultdict
+
+          root = pathlib.Path("/tmp/unpacked")
+          entries = [p for p in root.iterdir() if p.name != "__MACOSX"]
+          src = entries[0] if (len(entries) == 1 and entries[0].is_dir()) else root
+
+          all_files, lean_files, file_locs = [], [], []
+          dir_files, dir_loc = Counter(), Counter()
+          total_loc = 0
+
+          for dirpath, dirnames, filenames in os.walk(src):
+              dirnames[:] = [d for d in dirnames if d not in (".git", ".lake", "__MACOSX")]
+              for fn in filenames:
+                  p = pathlib.Path(dirpath) / fn
+                  rel = p.relative_to(src)
+                  all_files.append((rel, p.stat().st_size))
+                  if fn.endswith(".lean"):
+                      lean_files.append((rel, p))
+
+          patterns = {
+              "sorry": re.compile(r'\bsorry\b'),
+              "admit": re.compile(r'\badmit\b'),
+              "axiom_decl": re.compile(r'^\s*(?:private\s+|protected\s+)?axiom\b'),
+              "native_decide": re.compile(r'\bnative_decide\b'),
+              "implemented_by": re.compile(r'implemented_by'),
+              "extern": re.compile(r'@\[[^\]]*extern\b'),
+              "unsafe": re.compile(r'^\s*unsafe\b'),
+              "partial": re.compile(r'^\s*(?:private\s+|protected\s+|noncomputable\s+)*partial\b'),
+              "opaque": re.compile(r'^\s*(?:private\s+|protected\s+|noncomputable\s+)*opaque\b'),
+              "ofReduceBool": re.compile(r'ofReduceBool|trustCompiler'),
+          }
+          hits = defaultdict(list)
+
+          for rel, p in sorted(lean_files):
+              top = rel.parts[0] if len(rel.parts) > 1 else "(root)"
+              lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+              n = len(lines)
+              total_loc += n
+              dir_files[top] += 1
+              dir_loc[top] += n
+              file_locs.append((n, str(rel)))
+
+              in_block = False
+              for idx, line in enumerate(lines, 1):
+                  code = line.split("--", 1)[0]
+                  if "/-" in code:
+                      in_block = True
+                  if "-/" in code:
+                      in_block = False
+                      continue
+                  if in_block:
+                      continue
+                  for k, pat in patterns.items():
+                      if pat.search(code):
+                          if len(hits[k]) < 50:
+                              hits[k].append(f"{rel}:{idx}: {line.strip()[:140]}")
+                          else:
+                              hits[k + "_extra"].append(1)
+
+          summary = [
+              "# Archive Audit Summary\n",
+              f"- Total files: {len(all_files)}",
+              f"- Total `.lean` files: {len(lean_files)}",
+              f"- Total `.lean` LOC: {total_loc:,}\n",
+              "## Top-level & Build Files",
+          ]
+          for name in ["lean-toolchain", "lakefile.toml", "lakefile.lean", "README.md"]:
+              p = src / name
+              if p.exists():
+                  summary.append(f"\n### `{name}`\n```")
+                  summary.append(p.read_text(encoding="utf-8", errors="replace")[:4000])
+                  summary.append("```")
+
+          summary.append("\n## Directory Breakdown (`.lean` files)")
+          summary.append("| Top Directory | Files | LOC |\n| --- | ---: | ---: |")
+          for d, loc in dir_loc.most_common():
+              summary.append(f"| `{d}` | {dir_files[d]} | {loc:,} |")
+
+          summary.append("\n## Largest `.lean` Files (Top 20)")
+          for n, rel in sorted(file_locs, reverse=True)[:20]:
+              summary.append(f"- `{rel}`: {n:,} LOC")
+
+          summary.append("\n## Anti-Cheat & Keyword Scan")
+          for k in patterns:
+              cnt = len(hits[k]) + len(hits[k + "_extra"])
+              summary.append(f"\n### `{k}`: {cnt} hit(s)")
+              for item in hits[k][:25]:
+                  summary.append(f"- `{item}`")
+
+          pathlib.Path("AUDIT_SUMMARY.md").write_text("\n".join(summary) + "\n", encoding="utf-8")
+
+          key_patterns = [
+              "QQRH_PartA/Combined.lean", "QQRH_PartA/main.lean",
+              "QQRH_PartA/Spine/CapWedge.lean", "QQRH_PartA/Spine/Cofinal.lean",
+              "QQRH_PartB/main.lean", "QQRH_PartB/Spine/RawEndpoint.lean",
+              "QQRH_PartB/Spine/Cap.lean", "RHMaster/QQRHClosure.lean",
+              "AngularMaster/ZeroGeometry.lean", "RHNative/ZeroExclusion.lean",
+              "RHNative/CompactPrimeError.lean", "RHRed/LocalCap.lean",
+              "RHInterchange.lean", "RHCriterion.lean",
+              "New/Endgame/OneSidedCriterion.lean", "New/Endgame/PrimeError.lean",
+              "New/Endgame/LongForms.lean", "New/Endgame/ShortAndEnough.lean",
+              "New/Filling/FillingTheorem.lean", "New/Data/Different.lean",
+              "New/Data/DataExist.lean",
+          ]
+          lean_map = {str(rel): p for rel, p in lean_files}
+          found_keys = []
+          for kp in key_patterns:
+              if kp in lean_map:
+                  found_keys.append((kp, lean_map[kp]))
+              else:
+                  for rel_s, p in lean_map.items():
+                      if rel_s.endswith(kp):
+                          found_keys.append((rel_s, p))
+                          break
+          for rel_s, p in sorted(lean_map.items()):
+              if ("AWPIRH" in rel_s or "XiCore" in rel_s) and all(rel_s != x[0] for x in found_keys):
+                  found_keys.append((rel_s, p))
+
+          digest = [f"# Key Spine, Statement & Endgame Files ({len(found_keys)} matched)\n"]
+          for rel_s, p in found_keys:
+              txt = p.read_text(encoding="utf-8", errors="replace")
+              digest.append(f"## `{rel_s}` ({len(txt.splitlines())} lines)\n```lean")
+              digest.append(txt[:9000] + "\n-- ... [TRUNCATED] ...\n" + txt[-2500:] if len(txt) > 12000 else txt)
+              digest.append("```\n")
+
+          pathlib.Path("AUDIT_DIGEST.md").write_text("\n".join(digest), encoding="utf-8")
+          PYEOF
+
+      - name: Commit and push audit reports
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add AUDIT_SUMMARY.md AUDIT_DIGEST.md
+          git commit -m "Add automated archive audit summary and spine digest" || true
+          git push
+
+      - name: Unpack source files and push
+        run: |
+          mkdir -p extracted
+          python3 - << 'PYEOF'
+          import os, shutil, pathlib
+          root = pathlib.Path("/tmp/unpacked")
+          entries = [p for p in root.iterdir() if p.name != "__MACOSX"]
+          src = entries[0] if (len(entries) == 1 and entries[0].is_dir()) else root
+          dst = pathlib.Path("extracted")
+          for dirpath, dirnames, filenames in os.walk(src):
+              dirnames[:] = [d for d in dirnames if d not in (".git", ".lake", "__MACOSX")]
+              for fn in filenames:
+                  if fn.endswith((".olean", ".ilean", ".c", ".o")):
+                      continue
+                  p = pathlib.Path(dirpath) / fn
+                  if p.stat().st_size > 90 * 1024 * 1024:
+                      continue
+                  out = dst / p.relative_to(src)
+                  out.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copy2(p, out)
+          PYEOF
+          git add extracted
+          git commit -m "Unpack QQRH archive source files" || true
+          git push
